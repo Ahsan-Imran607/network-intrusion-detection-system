@@ -1,6 +1,6 @@
 
 import torch
-import torch.nn as nn
+import torch.nn as nn 
 
 
 class NetGuardMulticlass(nn.Module):
