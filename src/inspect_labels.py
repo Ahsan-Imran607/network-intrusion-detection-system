@@ -6,7 +6,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 DATA_FOLDER = PROJECT_ROOT / "data" / "raw"
 
-label_counts = {}
+label_counts = {} 
 
 print("=" * 60)
 print("NETGUARD AI - ORIGINAL DATASET LABEL INSPECTION")
