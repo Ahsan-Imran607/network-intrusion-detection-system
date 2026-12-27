@@ -5,7 +5,7 @@
 # Architecture: Multi-Layer Perceptron (MLP)
 # ============================================================
 
-import torch
+import torch 
 import torch.nn as nn 
 
 
