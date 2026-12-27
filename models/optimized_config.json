@@ -1,0 +1,12 @@
+{
+    "name": "learning_rate_003",
+    "learning_rate": 0.003,
+    "batch_size": 1024,
+    "hidden_layers": [
+        128,
+        64
+    ],
+    "optimizer": "Adam",
+    "activation": "ReLU",
+    "class_weighted": false
+}

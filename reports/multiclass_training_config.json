@@ -1,0 +1,30 @@
+{
+    "epochs_requested": 20,
+    "epochs_completed": 20,
+    "batch_size": 1024,
+    "learning_rate": 0.001,
+    "optimizer": "Adam",
+    "loss_function": "CrossEntropyLoss",
+    "class_weighting": "square_root_inverse_frequency",
+    "class_names": [
+        "Normal",
+        "DDoS",
+        "DoS",
+        "Port Scan",
+        "Brute Force",
+        "Web Attack",
+        "Botnet",
+        "Other"
+    ],
+    "class_weights": [
+        0.16160230011810262,
+        0.6851714283692131,
+        0.34261630629201983,
+        0.48640400446883947,
+        0.482853878835104,
+        0.6851714283692131,
+        0.6933922849514697,
+        4.462788368596038
+    ],
+    "best_validation_loss": 0.1548927347066487
+}

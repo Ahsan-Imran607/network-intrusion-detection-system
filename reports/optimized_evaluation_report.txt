@@ -1,0 +1,42 @@
+
+NETGUARD AI - OPTIMIZED MODEL EVALUATION
+
+Best Configuration:
+
+{
+    "name": "learning_rate_003",
+    "learning_rate": 0.003,
+    "batch_size": 1024,
+    "hidden_layers": [
+        128,
+        64
+    ],
+    "optimizer": "Adam",
+    "activation": "ReLU",
+    "class_weighted": false
+}
+
+Test Performance:
+
+Accuracy: 0.981133
+Precision: 0.980557
+Recall: 0.981733
+F1-score: 0.981145
+Balanced Accuracy: 0.981133
+
+Confusion Matrix:
+
+[[7354  146]
+ [ 137 7363]]
+
+Classification Report:
+
+              precision    recall  f1-score   support
+
+      Benign       0.98      0.98      0.98      7500
+      Attack       0.98      0.98      0.98      7500
+
+    accuracy                           0.98     15000
+   macro avg       0.98      0.98      0.98     15000
+weighted avg       0.98      0.98      0.98     15000
+

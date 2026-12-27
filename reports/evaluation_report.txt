@@ -1,0 +1,28 @@
+
+NETGUARD AI - MODEL EVALUATION REPORT
+
+Model: NetGuardMLP
+Dataset: CIC-IDS2017
+Task: Binary Classification
+
+Accuracy : 0.974467
+Precision: 0.958865
+Recall   : 0.991467
+F1-score : 0.974893
+
+Confusion Matrix:
+
+[[7181  319]
+ [  64 7436]]
+
+Classification Report:
+
+              precision    recall  f1-score   support
+
+      Benign       0.99      0.96      0.97      7500
+      Attack       0.96      0.99      0.97      7500
+
+    accuracy                           0.97     15000
+   macro avg       0.98      0.97      0.97     15000
+weighted avg       0.98      0.97      0.97     15000
+

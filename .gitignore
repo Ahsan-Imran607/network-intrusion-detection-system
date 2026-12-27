@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+mlruns/
+mlflow.db
+mlflow.db-shm
+mlflow.db-wal
+
+data/raw
+data/processed/*.npz
+models/*.pth
