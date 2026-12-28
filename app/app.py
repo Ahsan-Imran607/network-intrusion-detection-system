@@ -12,6 +12,14 @@ import streamlit as st
 import torch
 import plotly.express as px
 
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 from src.model import NetGuardMLP
 from src.model_multiclass import NetGuardMulticlass
 
