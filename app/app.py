@@ -1,4 +1,4 @@
-from src.input_validation import clean_uploaded_frame
+
 from pathlib import Path
 from datetime import datetime
 import sqlite3
@@ -22,6 +22,7 @@ if str(ROOT) not in sys.path:
 
 from src.model import NetGuardMLP
 from src.model_multiclass import NetGuardMulticlass
+from src.input_validation import clean_uploaded_frame
 
 
 # ============================================================
@@ -469,77 +470,6 @@ def load_backend():
     )
 
 
-def clean_uploaded_frame(frame, expected_features):
-
-    frame = frame.copy()
-
-    frame.columns = (
-        frame.columns.astype(str).str.strip()
-    )
-
-    # These columns are not model input features.
-    ignored = [
-        "Label",
-        "Flow ID",
-        "Source IP",
-        "Destination IP",
-        "Timestamp",
-        "Unnamed: 0"
-    ]
-
-    frame = frame.drop(
-        columns=[
-            column for column in ignored
-            if column in frame.columns
-        ],
-        errors="ignore"
-    )
-
-    missing = [
-        column for column in expected_features
-        if column not in frame.columns
-    ]
-
-    if missing:
-        preview = ", ".join(missing[:12])
-        suffix = " ..." if len(missing) > 12 else ""
-
-        raise ValueError(
-            "This CSV does not match the CIC-IDS2017 "
-            "flow-feature format. "
-            f"Missing {len(missing)} required feature columns: "
-            f"{preview}{suffix}"
-        )
-
-    # Restore the exact order used during training.
-    frame = frame[expected_features].copy()
-
-    for column in frame.columns:
-
-        if pd.api.types.is_numeric_dtype(frame[column]):
-            frame[column] = pd.to_numeric(
-                frame[column],
-                errors="coerce"
-            )
-
-        else:
-            converted = pd.to_numeric(
-                frame[column],
-                errors="coerce"
-            )
-
-            if converted.notna().mean() > 0.95:
-                frame[column] = converted
-
-    frame = frame.replace(
-        [np.inf, -np.inf],
-        np.nan
-    )
-
-    return frame
-
-
-
 def predict_uploaded_data(uploaded_file, model_choice, backend):
 
     (
@@ -554,6 +484,9 @@ def predict_uploaded_data(uploaded_file, model_choice, backend):
     results = []
     record_number = 1
     chunk_size = 10000
+
+    if model_choice not in ("Basic", "Premium"):
+        raise ValueError("Invalid prediction mode.")
 
     try:
         uploaded_file.seek(0)
@@ -589,6 +522,12 @@ def predict_uploaded_data(uploaded_file, model_choice, backend):
             ):
                 raise ValueError(
                     "Preprocessing produced an unexpected feature shape."
+                )
+
+            if not np.isfinite(transformed).all():
+                raise ValueError(
+                    "Preprocessing produced invalid numerical values. "
+                    "Please check the uploaded CSV."
                 )
 
             x = torch.from_numpy(transformed)
