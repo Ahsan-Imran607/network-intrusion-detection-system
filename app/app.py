@@ -22,6 +22,7 @@ if str(ROOT) not in sys.path:
 
 from src.model import NetGuardMLP
 from src.model_multiclass import NetGuardMulticlass
+from src.input_validation import clean_uploaded_frame
 
 
 # ============================================================
@@ -469,77 +470,6 @@ def load_backend():
     )
 
 
-def clean_uploaded_frame(frame, expected_features):
-
-    frame = frame.copy()
-
-    frame.columns = (
-        frame.columns.astype(str).str.strip()
-    )
-
-    # These columns are not model input features.
-    ignored = [
-        "Label",
-        "Flow ID",
-        "Source IP",
-        "Destination IP",
-        "Timestamp",
-        "Unnamed: 0"
-    ]
-
-    frame = frame.drop(
-        columns=[
-            column for column in ignored
-            if column in frame.columns
-        ],
-        errors="ignore"
-    )
-
-    missing = [
-        column for column in expected_features
-        if column not in frame.columns
-    ]
-
-    if missing:
-        preview = ", ".join(missing[:12])
-        suffix = " ..." if len(missing) > 12 else ""
-
-        raise ValueError(
-            "This CSV does not match the CIC-IDS2017 "
-            "flow-feature format. "
-            f"Missing {len(missing)} required feature columns: "
-            f"{preview}{suffix}"
-        )
-
-    # Restore the exact order used during training.
-    frame = frame[expected_features].copy()
-
-    for column in frame.columns:
-
-        if pd.api.types.is_numeric_dtype(frame[column]):
-            frame[column] = pd.to_numeric(
-                frame[column],
-                errors="coerce"
-            )
-
-        else:
-            converted = pd.to_numeric(
-                frame[column],
-                errors="coerce"
-            )
-
-            if converted.notna().mean() > 0.95:
-                frame[column] = converted
-
-    frame = frame.replace(
-        [np.inf, -np.inf],
-        np.nan
-    )
-
-    return frame
-
-
-
 def predict_uploaded_data(uploaded_file, model_choice, backend):
 
     (
@@ -554,6 +484,9 @@ def predict_uploaded_data(uploaded_file, model_choice, backend):
     results = []
     record_number = 1
     chunk_size = 10000
+
+    if model_choice not in ("Basic", "Premium"):
+        raise ValueError("Invalid prediction mode.")
 
     try:
         uploaded_file.seek(0)
@@ -589,6 +522,12 @@ def predict_uploaded_data(uploaded_file, model_choice, backend):
             ):
                 raise ValueError(
                     "Preprocessing produced an unexpected feature shape."
+                )
+
+            if not np.isfinite(transformed).all():
+                raise ValueError(
+                    "Preprocessing produced invalid numerical values. "
+                    "Please check the uploaded CSV."
                 )
 
             x = torch.from_numpy(transformed)
@@ -1245,13 +1184,16 @@ elif page == "Prediction Center":
                 use_container_width=True
             )
 
-            f1, f2 = st.columns([1, 1])
+            st.markdown("#### Prediction records")
+
+            st.caption(
+                f"Analyzed file: {st.session_state.get('latest_filename', 'Unknown')} "
+                f"| Model: {st.session_state.get('latest_mode', 'Unknown')}"
+            )
+
+            f1, f2 = st.columns(2)
 
             with f1:
-                st.markdown("#### Prediction records")
-
-            with f2:
-
                 filter_value = st.selectbox(
                     "Filter predictions",
                     ["All"] + sorted(
@@ -1259,13 +1201,58 @@ elif page == "Prediction Center":
                     )
                 )
 
-            shown = (
-                result
-                if filter_value == "All"
-                else result[
-                    result["Prediction"] == filter_value
+            with f2:
+                confidence_range = st.slider(
+                    "Confidence range (%)",
+                    min_value=0.0,
+                    max_value=100.0,
+                    value=(0.0, 100.0),
+                    step=1.0
+                )
+
+            shown = result.copy()
+
+            if filter_value != "All":
+                shown = shown[
+                    shown["Prediction"] == filter_value
+                ]
+
+            shown = shown[
+                shown["Confidence"].between(
+                    confidence_range[0],
+                    confidence_range[1]
+                )
+            ]
+
+            sort_by = st.selectbox(
+                "Sort records",
+                [
+                    "Original order",
+                    "Highest confidence",
+                    "Highest attack score"
                 ]
             )
+
+            if sort_by == "Highest confidence":
+                shown = shown.sort_values(
+                    "Confidence",
+                    ascending=False,
+                    kind="stable"
+                )
+
+            elif sort_by == "Highest attack score":
+                shown = shown.sort_values(
+                    "Attack Score",
+                    ascending=False,
+                    kind="stable"
+                )
+
+            st.caption(
+                f"Showing {len(shown):,} of {len(result):,} records."
+            )
+
+            if shown.empty:
+                st.info("No records match the selected filters.")
 
             st.dataframe(
                 shown,
@@ -1274,15 +1261,26 @@ elif page == "Prediction Center":
                 height=380
             )
 
-            st.download_button(
-                "Download prediction results (CSV)",
-                data=result.to_csv(
-                    index=False
-                ).encode("utf-8"),
-                file_name="netguard_predictions.csv",
-                mime="text/csv",
-                use_container_width=True
-            )
+            export_all, export_filtered = st.columns(2)
+
+            with export_all:
+                st.download_button(
+                    "Download all results (CSV)",
+                    data=result.to_csv(index=False).encode("utf-8"),
+                    file_name="netguard_predictions.csv",
+                    mime="text/csv",
+                    use_container_width=True
+                )
+
+            with export_filtered:
+                st.download_button(
+                    "Download filtered results (CSV)",
+                    data=shown.to_csv(index=False).encode("utf-8"),
+                    file_name="netguard_filtered_predictions.csv",
+                    mime="text/csv",
+                    disabled=shown.empty,
+                    use_container_width=True
+                )
 
             st.caption(
                 "Confidence is the model's output score for its selected class; "
